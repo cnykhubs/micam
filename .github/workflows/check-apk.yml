@@ -18,6 +18,7 @@ jobs:
   inspect-apk:
     name: Decode and inspect APK with apktool
     runs-on: ubuntu-latest
+    if: ${{ !contains(github.event.head_commit.message, '[skip patch-apk]') }}
     steps:
       - name: Checkout (with LFS)
         uses: actions/checkout@v4

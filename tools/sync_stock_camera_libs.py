@@ -24,19 +24,35 @@ def main() -> int:
     pathlib.Path('tools/stock-camera-libs.txt').write_text('\n'.join(all_files) + ('\n' if all_files else ''))
     print(f'Total files in camera blob: {len(all_files)}')
 
-    copied = []
+    # Collect candidates first.
+    candidates = []
     skipped = []
     for p in sorted(root.rglob('*.so')):
         rel = p.relative_to(root)
         parts = rel.parts
         # Only flat vendor/lib64/*.so and vendor/lib/*.so (no hw/ camera/ subdirs)
         if len(parts) == 3 and parts[0] == 'vendor' and parts[1] in ('lib64', 'lib'):
-            dest = pathlib.Path(parts[0]) / parts[1] / parts[2]
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(p, dest)
-            copied.append(str(rel))
+            candidates.append((p, rel))
         else:
             skipped.append(str(rel))
+
+    if not candidates:
+        print('ERROR: no flat vendor/lib64 or vendor/lib .so candidates found', file=sys.stderr)
+        return 1
+
+    # Replace flat .so files in vendor/lib64 and vendor/lib with the stock dump set.
+    for libdir in [pathlib.Path('vendor/lib64'), pathlib.Path('vendor/lib')]:
+        if libdir.is_dir():
+            for oldf in libdir.glob('*.so'):
+                oldf.unlink()
+                print(f'  removed old: {oldf}')
+
+    copied = []
+    for p, rel in candidates:
+        dest = pathlib.Path(rel.parts[0]) / rel.parts[1] / rel.parts[2]
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(p, dest)
+        copied.append(str(rel))
 
     pathlib.Path('tools/stock-camera-libs-copied.txt').write_text('\n'.join(copied) + ('\n' if copied else ''))
     pathlib.Path('tools/stock-camera-libs-skipped.txt').write_text('\n'.join(skipped) + ('\n' if skipped else ''))

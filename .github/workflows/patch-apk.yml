@@ -16,6 +16,7 @@ jobs:
   patch-build:
     name: Patch, rebuild, sign, publish ZIP
     runs-on: ubuntu-latest
+    if: ${{ !contains(github.event.head_commit.message, '[skip patch-apk]') }}
     steps:
       - name: Checkout (with LFS)
         uses: actions/checkout@v4
@@ -138,7 +139,7 @@ jobs:
       - name: Build module ZIP
         run: |
           set -euxo pipefail
-          OUT="SuryaMiuiCamera-surya-LOS22-v6-muppets-vendor.zip"
+          OUT="SuryaMiuiCamera-surya-LOS22-v7-stock-dump.zip"
           rm -f "$OUT"
           zip -r9 "$OUT" module.prop customize.sh service.sh system vendor
           ls -lh "$OUT"
@@ -150,9 +151,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euxo pipefail
-          TAG="v6-los22-muppets-vendor"
-          TITLE="SuryaMiuiCamera v6 (LOS22 / Android 15 / surya) - MIVI fix + LOS22 vendor libs"
-          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15). Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/). v6 includes MIVI init patch (tolerates missing libmialgoengine.so) plus camera vendor algo libs in vendor/lib64 overlay from TheMuppets/proprietary_vendor_xiaomi_surya lineage-22.2 (matching LOS 22). Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental."
+          TAG="v7-los22-stock-dump"
+          TITLE="SuryaMiuiCamera v7 (LOS22 / Android 15 / surya) - MIVI fix + stock dump camera libs"
+          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15). Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/). v7 includes MIVI init patch (tolerates missing libmialgoengine.so) plus flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump, camera-blobs workflow). Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental."
           if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ZIP_NAME" --repo "${GITHUB_REPOSITORY}" --clobber
             gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --title "$TITLE" --notes "$NOTES" --prerelease

@@ -3,14 +3,14 @@ name: Sync stock camera libs (surya dump)
 on:
   workflow_dispatch:
     inputs:
-      source_run_id:
-        description: GitHub Actions run id that produced camera-blobs-surya artifact
+      dump_branch:
+        description: Stock dump branch (kronotempfest/poco_surya_dump)
         required: true
-        default: "49079790197"
-      artifact_name:
-        description: Artifact name
+        default: "qssi-user-12-SKQ1.211019.001-V14.0.2.0.SJGMIXM-release-keys"
+      pattern:
+        description: Regex for camera-related files
         required: true
-        default: "camera-blobs-surya"
+        default: 'camera|camx|/com\.qti\.|libchi|mialgo|mibokeh|arcsoft|miai_|supernight|remosaic|denoiser|alAILDC|alLDC|alhLDC|alCFR|beauty_face|xmi_high|VDSuper|FaceGrade|mpbase|sdk_sr|libflaw|hvx_interface|ft2vendor|xml2'
   push:
     branches:
       - arena/81d9cd0e-micam
@@ -23,11 +23,14 @@ permissions:
 
 jobs:
   sync:
-    name: Sync libs from stock dump artifact
+    name: Sync libs from stock dump
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
+      DUMP_REPO: https://gitlab.com/kronotempfest/poco_surya_dump.git
+      DUMP_BRANCH: ${{ inputs.dump_branch || 'qssi-user-12-SKQ1.211019.001-V14.0.2.0.SJGMIXM-release-keys' }}
+      PATTERN: ${{ inputs.pattern || 'camera|camx|/com\.qti\.|libchi|mialgo|mibokeh|arcsoft|miai_|supernight|remosaic|denoiser|alAILDC|alLDC|alhLDC|alCFR|beauty_face|xmi_high|VDSuper|FaceGrade|mpbase|sdk_sr|libflaw|hvx_interface|ft2vendor|xml2' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,24 +38,38 @@ jobs:
           lfs: false
           fetch-depth: 0
 
-      - name: Download stock camera blob artifact
-        env:
-          RUN_ID: ${{ inputs.source_run_id }}
-          ARTIFACT_NAME: ${{ inputs.artifact_name }}
+      - name: Clone stock dump (no file content)
         run: |
           set -euxo pipefail
-          mkdir -p /tmp/camblobs
-          gh run download "$RUN_ID" -n "$ARTIFACT_NAME" -R "${GITHUB_REPOSITORY}" -D /tmp/camblobs
-          ls -lh /tmp/camblobs
-          mkdir -p /tmp/dump_extract
-          tar -xzf /tmp/camblobs/camera-blobs-surya.tar.gz -C /tmp/dump_extract
-          echo "=== extracted top-level ==="
-          ls /tmp/dump_extract | head -40
+          GIT_LFS_SKIP_SMUDGE=1 git clone --depth=1 --filter=blob:none --no-checkout \
+            --single-branch -b "$DUMP_BRANCH" "$DUMP_REPO" /tmp/dump
+
+      - name: Select camera-related files
+        run: |
+          set -euxo pipefail
+          git -C /tmp/dump -c core.quotePath=false ls-tree -r --name-only HEAD \
+            | grep -iE -- "$PATTERN" > /tmp/camera-files.txt \
+            || { echo "::error::No matching files"; exit 1; }
+          echo "Matched files: $(wc -l < /tmp/camera-files.txt)"
+          echo "=== vendor/lib64 .so matches ==="
+          grep -E '^vendor/lib64/[^/]+\.so$' /tmp/camera-files.txt || true
+          echo "=== vendor/lib .so matches ==="
+          grep -E '^vendor/lib/[^/]+\.so$' /tmp/camera-files.txt || true
+
+      - name: Download selected files (sparse)
+        run: |
+          set -euxo pipefail
+          sed -e 's/[][*?\\]/\\&/g' -e 's|^|/|' /tmp/camera-files.txt \
+            | git -C /tmp/dump sparse-checkout set --no-cone --stdin
+          GIT_LFS_SKIP_SMUDGE=1 git -C /tmp/dump checkout "$DUMP_BRANCH"
+          if git -C /tmp/dump lfs ls-files -n | grep -iE -- "$PATTERN" > /tmp/lfs.txt; then
+            git -C /tmp/dump lfs pull --include="$(paste -sd, /tmp/lfs.txt)"
+          fi
 
       - name: Sync vendor camera libs into module
         run: |
           set -euxo pipefail
-          python3 tools/sync_stock_camera_libs.py /tmp/dump_extract
+          python3 tools/sync_stock_camera_libs.py /tmp/dump
           echo "=== vendor/lib64 ==="
           ls -1 vendor/lib64 2>/dev/null | wc -l || true
           echo "=== vendor/lib ==="
@@ -61,17 +78,14 @@ jobs:
       - name: Bump module version
         run: |
           set -euxo pipefail
-          SHA="$(git rev-parse --short HEAD || true)"
-          # version will be finalized after commit; use placeholder SHA token
-          cat > module.prop <<PROP
-          id=surya_miuicamera
-          name=MIUI Camera for Surya (experimental)
-          version=7-los22-stock-dump-sjgmixm
-          versionCode=7
-          author=Surya
-          description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps ROM camera HAL. MIVI init patched + flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump).
-          PROP
-          sed -i 's/^          //' module.prop
+          {
+            echo "id=surya_miuicamera"
+            echo "name=MIUI Camera for Surya (experimental)"
+            echo "version=7-los22-stock-dump-sjgmixm"
+            echo "versionCode=7"
+            echo "author=Surya"
+            echo "description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps ROM camera HAL. MIVI init patched + flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump)."
+          } > module.prop
           echo "=== module.prop ==="
           cat module.prop
 
@@ -85,7 +99,7 @@ jobs:
             echo "No changes to commit."
             exit 0
           fi
-          git commit -m "Sync stock MIUI camera vendor libs from SJGMIXM dump (v7)"
+          git commit -m "Sync stock MIUI camera vendor libs from SJGMIXM dump (v7) [skip patch-apk]"
           git fetch origin "${GITHUB_REF_NAME}"
           git rebase "origin/${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
@@ -101,24 +115,20 @@ jobs:
           echo "ZIP_NAME=$OUT" >> "$GITHUB_ENV"
 
       - name: Publish release asset
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euxo pipefail
           TAG="v7-los22-stock-dump"
+          TITLE="SuryaMiuiCamera v7 (LOS22 surya, stock dump libs)"
+          {
+            echo "SuryaMiuiCamera v7 (LOS22 / Android 15 / surya) - MIVI fix + stock dump camera libs"
+            echo ""
+            echo "Source: kronotempfest/poco_surya_dump branch ${DUMP_BRANCH}."
+            echo "Selection: flat vendor/lib64/*.so and vendor/lib/*.so files matching camera/algo pattern from the stock dump (hw/ and camera/ HAL subdirs excluded). See tools/stock-camera-libs-copied.txt for the exact list."
+            echo "Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental."
+          } > /tmp/notes.txt
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ZIP_NAME" --clobber
-            gh release edit "$TAG" --notes "SuryaMiuiCamera v7 (LOS22 / Android 15 / surya) - MIVI fix + stock dump camera libs
-
-Source: kronotempfest/poco_surya_dump (qssi-user-12-SKQ1.211019.001-V14.0.2.0.SJGMIXM-release-keys), extracted via workflow run ${{ inputs.source_run_id }} (camera-blobs-surya artifact).
-Includes ALL flat vendor/lib64/*.so and vendor/lib/*.so files from the camera-filtered stock dump (excluding hw/ and camera/ HAL subdirs). See tools/stock-camera-libs-copied.txt for the exact list.
-Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental." 
+            gh release edit "$TAG" --title "$TITLE" --notes-file /tmp/notes.txt
           else
-            gh release create "$TAG" "$ZIP_NAME" \
-              --title "SuryaMiuiCamera v7 (LOS22 surya, stock dump libs)" \
-              --notes "SuryaMiuiCamera v7 (LOS22 / Android 15 / surya) - MIVI fix + stock dump camera libs
-
-Source: kronotempfest/poco_surya_dump (qssi-user-12-SKQ1.211019.001-V14.0.2.0.SJGMIXM-release-keys), extracted via workflow run ${{ inputs.source_run_id }} (camera-blobs-surya artifact).
-Includes ALL flat vendor/lib64/*.so and vendor/lib/*.so files from the camera-filtered stock dump (excluding hw/ and camera/ HAL subdirs). See tools/stock-camera-libs-copied.txt for the exact list.
-Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental."
+            gh release create "$TAG" "$ZIP_NAME" --title "$TITLE" --notes-file /tmp/notes.txt
           fi
