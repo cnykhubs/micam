@@ -21,11 +21,11 @@ import sys
 from pathlib import Path
 
 
-def replace_once(text: str, old: str, new: str, label: str) -> str:
+def replace_once(text: str, old: str, new: str, label: str, marker: str) -> str:
+    if marker in text:
+        print(f"already patched: {label}")
+        return text
     if old not in text:
-        if new in text:
-            print(f"already patched: {label}")
-            return text
         raise SystemExit(f"PATCH NOT FOUND: {label}")
     return text.replace(old, new, 1)
 
@@ -190,7 +190,8 @@ def patch_mi_camera_algo(decoded: Path) -> None:
 
     throw p0
 .end method"""
-    path.write_text(replace_once(s, old, new, "MiCameraAlgo.init"))
+    path.write_text(replace_once(s, old, new, "MiCameraAlgo.init",
+        "init: failed (missing vendor algo engine), continue without MIVI"))
     print(f"patched {path}")
 
 
@@ -348,7 +349,8 @@ def patch_local_parallel_binder(decoded: Path) -> None:
 
     throw p0
 .end method"""
-    path.write_text(replace_once(s, old, new, "LocalParallelService$LocalBinder.initMiviEngine"))
+    path.write_text(replace_once(s, old, new, "LocalParallelService$LocalBinder.initMiviEngine",
+        "initMiviEngine failed (missing vendor libmialgoengine?), continue without MIVI"))
     print(f"patched {path}")
 
 
