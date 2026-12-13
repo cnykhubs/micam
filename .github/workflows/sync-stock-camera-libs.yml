@@ -11,6 +11,12 @@ on:
         description: Artifact name
         required: true
         default: "camera-blobs-surya"
+  push:
+    branches:
+      - arena/81d9cd0e-micam
+    paths:
+      - '.github/workflows/sync-stock-camera-libs.yml'
+      - 'tools/sync_stock_camera_libs.py'
 
 permissions:
   contents: write
