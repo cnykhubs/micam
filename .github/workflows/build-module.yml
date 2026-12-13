@@ -53,14 +53,7 @@ jobs:
           set -euxo pipefail
           TAG="v2-los22-surya"
           TITLE="SuryaMiuiCamera v2 (LOS22 / Android 15 / surya)"
-          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15).
-
-          Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/).
-          - Installs MIUI Camera as /system/priv-app overlay
-          - Includes privapp-permissions + default-permissions
-          - Booted install required
-
-          Experimental: keep the stock LineageOS camera as fallback."
+          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15). Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/). Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental." 
           if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ZIP_NAME" --repo "${GITHUB_REPOSITORY}" --clobber
             gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --title "$TITLE" --notes "$NOTES" --prerelease
