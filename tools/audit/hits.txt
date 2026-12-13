@@ -1,4 +1,4 @@
-# CTA/permission audit
+# CTA/permission audit (rerun)
 
 ## Matching files
 - smali/com/android/camera/ActivityBase.smali: ['context-copy']
