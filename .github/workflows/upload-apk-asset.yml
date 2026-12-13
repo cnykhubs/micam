@@ -1,0 +1,35 @@
+name: Upload APK asset
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/81d9cd0e-micam
+    paths:
+      - '.github/workflows/upload-apk-asset.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    name: Upload APK to v4 release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (with LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Upload APK asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          APK="system/priv-app/SuryaMiuiCamera/SuryaMiuiCamera.apk"
+          ls -lh "$APK"
+          sha256sum "$APK"
+          cp "$APK" /tmp/SuryaMiuiCamera-surya-LOS22-v4-mivi-cta-fix.apk
+          gh release upload v4-los22-surya-mivi-cta-fix /tmp/SuryaMiuiCamera-surya-LOS22-v4-mivi-cta-fix.apk \
+            --repo "${GITHUB_REPOSITORY}" --clobber
