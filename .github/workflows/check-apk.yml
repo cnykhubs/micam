@@ -11,7 +11,7 @@ on:
       - 'tools/inspect_camera_apk.sh'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   inspect-apk:
@@ -136,10 +136,80 @@ jobs:
           echo "== lib/armeabi-v7a =="
           (cd /tmp/apktool_out && find lib/armeabi-v7a -maxdepth 1 -type f -printf '%f\n' | sort) || true
 
-      - name: Upload apktool report
+      - name: Collect report into repo
+        run: |
+          set -euxo pipefail
+          mkdir -p tools/apk-report
+          cp /tmp/apk-report/AndroidManifest.xml tools/apk-report/AndroidManifest.xml
+          cp /tmp/apk-report/apktool.yml tools/apk-report/apktool.yml
+          cp /tmp/apk-report/smali-scan.txt tools/apk-report/smali-scan.txt
+          # A small machine-readable summary for quick review in-repo.
+          python3 - <<'PY2'
+          import xml.etree.ElementTree as ET, json, os
+          ns = {'android': 'http://schemas.android.com/apk/res/android'}
+          root = ET.parse('tools/apk-report/AndroidManifest.xml').getroot()
+          def a(el, name):
+              return el.get('{http://schemas.android.com/apk/res/android}' + name)
+          app = root.find('application')
+          data = {
+              'package': root.get('package'),
+              'sharedUserId': a(root, 'sharedUserId'),
+              'uses_sdk': {},
+              'permissions': [a(el,'name') for el in root.findall('uses-permission') if a(el,'name')],
+              'uses_libraries': [],
+              'application': {},
+              'activities': [],
+              'providers': [],
+              'receivers': [],
+              'services': [],
+          }
+          for el in root.findall('uses-sdk'):
+              data['uses_sdk'] = {
+                  'minSdkVersion': a(el,'minSdkVersion'),
+                  'targetSdkVersion': a(el,'targetSdkVersion'),
+                  'maxSdkVersion': a(el,'maxSdkVersion'),
+              }
+          if app is not None:
+              data['application'] = {
+                  'label': a(app,'label'),
+                  'icon': a(app,'icon'),
+                  'extractNativeLibs': a(app,'extractNativeLibs'),
+                  'requestLegacyExternalStorage': a(app,'requestLegacyExternalStorage'),
+                  'usesCleartextTraffic': a(app,'usesCleartextTraffic'),
+                  'appComponentFactory': a(app,'appComponentFactory'),
+              }
+              for el in app.findall('uses-library'):
+                  data['uses_libraries'].append({'name': a(el,'name'), 'required': a(el,'required')})
+              for tag, key in [('activity','activities'),('provider','providers'),('receiver','receivers'),('service','services')]:
+                  for el in app.findall(tag):
+                      entry = {'name': a(el,'name'), 'exported': a(el,'exported')}
+                      if tag == 'provider':
+                          entry['authorities'] = a(el,'authorities')
+                          entry['grantUriPermissions'] = a(el,'grantUriPermissions')
+                      data[key].append(entry)
+          with open('tools/apk-report/summary.json', 'w') as f:
+              json.dump(data, f, indent=2, ensure_ascii=False)
+              f.write('\n')
+          print('summary.json written')
+          PY2
+
+      - name: Upload apktool report artifact
         uses: actions/upload-artifact@v4
         with:
           name: apktool-report
           path: /tmp/apk-report/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Commit report back to branch
+        run: |
+          set -euxo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/apk-report
+          if git diff --cached --quiet; then
+            echo "No report changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: update apktool inspection report [skip ci]"
+          git push origin HEAD:${GITHUB_REF_NAME}
