@@ -1,0 +1,259 @@
+{
+  "package": "com.android.camera",
+  "sharedUserId": null,
+  "uses_sdk": {},
+  "permissions": [
+    "android.permission.CAMERA",
+    "android.permission.RECORD_AUDIO",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.INTERACT_ACROSS_USERS_FULL",
+    "android.permission.WAKE_LOCK",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.WRITE_MEDIA_STORAGE",
+    "android.permission.MODIFY_AUDIO_SETTINGS",
+    "android.permission.WRITE_SECURE_SETTINGS",
+    "com.android.settings.permission.CLOUD_SETTINGS_PROVIDER",
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.INTERACT_ACROSS_USERS",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.ACCESS_WIFI_STATE",
+    "android.permission.CHANGE_WIFI_STATE",
+    "android.permission.INTERNET",
+    "android.permission.VIBRATE",
+    "android.permission.WRITE_SETTINGS",
+    "com.miui.gallery.permission.BIND_SERVICE",
+    "com.miui.gallery.permission.MEDIA_SCANNER",
+    "com.android.SystemUI.permission.TIGGER_TOGGLE",
+    "com.xiaomi.permission.CLOUD_MANAGER",
+    "android.permission.DEVICE_POWER",
+    "com.xiaomi.scanner.receiver.RECEIVER",
+    "com.miui.powerkeeper.permission.KILL_CAMERA",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    "com.miui.securitycenter.permission.PERM_USE_INFO",
+    "android.permission.CONTROL_DISPLAY_BRIGHTNESS",
+    "mediatek.permission.ACCESS_APU_SYS",
+    "android.permission.SYSTEM_ALERT_WINDOW",
+    "android.permission.LOG_COMPAT_CHANGE",
+    "android.permission.READ_COMPAT_CHANGE_CONFIG",
+    "miui.permission.BUGREPORT",
+    "miui.permission.DUMP_CACHED_LOG",
+    "android.permission.CONTROL_DEVICE_STATE",
+    "com.xiaomi.mi_connect_service.permission.RECEIVE_ENDPOINT",
+    "android.permission.BLUETOOTH",
+    "android.permission.BLUETOOTH_ADMIN",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_WIFI_STATE",
+    "android.permission.CHANGE_WIFI_STATE",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.CHANGE_NETWORK_STATE",
+    "android.permission.INJECT_EVENTS",
+    "android.permission.START_ACTIVITIES_FROM_BACKGROUND",
+    "android.permission.SYSTEM_CAMERA",
+    "com.miui.bugreport.permission.DUMP_CACHED_LOG",
+    "com.miui.maintenancemode.model.MaintenanceModeProvider.read",
+    "com.miui.maintenancemode.model.MaintenanceModeProvider.write",
+    "com.miui.securitycenter.permission.SYSTEM_PERMISSION_DECLARE",
+    "com.miui.security.permission.DETECT_TEXT"
+  ],
+  "uses_libraries": [
+    {
+      "name": "micloud-sdk",
+      "required": "false"
+    }
+  ],
+  "application": {
+    "label": "@string/camera_label",
+    "icon": "@mipmap/ic_launcher_camera",
+    "extractNativeLibs": "false",
+    "requestLegacyExternalStorage": null,
+    "usesCleartextTraffic": null,
+    "appComponentFactory": "androidx.core.app.CoreComponentFactory"
+  },
+  "activities": [
+    {
+      "name": "com.android.camera.Camera",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.OneShotCamera",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.AssistantCamera",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.CameraPreferenceActivity",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.PreferencePhoneActivity",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.fragment.settings.PreferenceExtraActivity",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.fragment.settings.CustomizationExtraActivity",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.privacywatermark.PrivacyWatermarkPrefActivity",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.privacywatermark.PrivacyWatermarkEditActivity",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.customization.CustomTintActivity",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.ModeEditorActivity",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.EffectComparison3dDActivity",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.fragment.music.LiveMusicActivity",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.fragment.vv.VVWorkspaceActivity",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.WebViewActivity",
+      "exported": null
+    },
+    {
+      "name": "com.xiaomi.camera.videocast.DiagnoseActivity",
+      "exported": null
+    },
+    {
+      "name": "com.xiaomi.camera.videocast.AuthoriseActivity",
+      "exported": null
+    },
+    {
+      "name": "com.xiaomi.camera.videocast.WaitingActivity",
+      "exported": null
+    },
+    {
+      "name": "com.iqiyi.android.qigsaw.core.DefaultObtainUserConfirmationDialog",
+      "exported": "false"
+    }
+  ],
+  "providers": [
+    {
+      "name": "com.android.camera.settings.CameraSettingsSearchProvider",
+      "exported": "true",
+      "authorities": "com.android.camera.settings.CameraSettingsSearchProvider",
+      "grantUriPermissions": "true"
+    },
+    {
+      "name": "com.android.camera.provider.SplashProvider",
+      "exported": "true",
+      "authorities": "com.android.camera.splashProvider",
+      "grantUriPermissions": null
+    },
+    {
+      "name": "com.android.camera.external.mivi.MiviInfoContentProvider",
+      "exported": "true",
+      "authorities": "com.android.camera.miviInfoProvider",
+      "grantUriPermissions": null
+    },
+    {
+      "name": "androidx.core.content.FileProvider",
+      "exported": "false",
+      "authorities": "com.android.camera.fileProvider",
+      "grantUriPermissions": "true"
+    },
+    {
+      "name": "com.xiaomi.camera.parallelservice.provider.ParallelProcessProvider",
+      "exported": "true",
+      "authorities": "@string/provider_authority",
+      "grantUriPermissions": "true"
+    },
+    {
+      "name": "com.miui.bugreport.logprovider.DumpLogProvider",
+      "exported": "true",
+      "authorities": "com.android.camera.provider.bugreport",
+      "grantUriPermissions": null
+    }
+  ],
+  "receivers": [
+    {
+      "name": "com.android.camera.snap.SnapKeyReceiver",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.CameraButtonIntentReceiver",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.PreloadReceiver",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.storage.PriorityStorageBroadcastReceiver",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.preferences.ResetPreferenceBroadcastReceiver",
+      "exported": null
+    }
+  ],
+  "services": [
+    {
+      "name": "com.android.camera.snap.SnapService",
+      "exported": "false"
+    },
+    {
+      "name": "com.android.camera.statistic.SettingUploadJobService",
+      "exported": null
+    },
+    {
+      "name": "com.android.camera.backup.CameraSettingsBackupService",
+      "exported": "true"
+    },
+    {
+      "name": "com.android.camera.LocalParallelService",
+      "exported": "true"
+    },
+    {
+      "name": "com.xiaomi.camera.rcs.service.RemoteControlService",
+      "exported": null
+    },
+    {
+      "name": "com.xiaomi.camera.videocast.VideoCastService",
+      "exported": "false"
+    },
+    {
+      "name": "com.xiaomi.camera.mivi.MIVIParallelService",
+      "exported": "true"
+    },
+    {
+      "name": "com.xiaomi.camera.videocast.VideoCastTileService",
+      "exported": "true"
+    },
+    {
+      "name": "com.iqiyi.android.qigsaw.core.splitrequest.splitinfo.SplitUpdateService",
+      "exported": "false"
+    },
+    {
+      "name": "com.iqiyi.android.qigsaw.core.splitinstall.remote.SplitInstallService",
+      "exported": "false"
+    },
+    {
+      "name": "com.iqiyi.android.qigsaw.core.splitinstall.SplitCleanService",
+      "exported": "false"
+    }
+  ]
+}
