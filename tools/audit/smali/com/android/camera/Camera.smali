@@ -3126,7 +3126,7 @@
 
     invoke-static {p0, v0}, Lcom/android/camera/log/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
 
-    goto :goto_1
+    goto :goto_0
 
     .line 22
     :cond_2
