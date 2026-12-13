@@ -1,0 +1,64 @@
+name: Download Camera Blobs (surya)
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch dump
+        required: true
+        default: qssi-user-12-SKQ1.211019.001-V14.0.2.0.SJGMIXM-release-keys
+      pattern:
+        description: Regex path blob kamera (tidak peka huruf besar/kecil)
+        required: true
+        default: 'camera|camx|/com\.qti\.|libchi|libmialgo|mibokeh|cameraserver'
+
+permissions:
+  contents: read
+
+jobs:
+  camera-blobs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      REPO: https://gitlab.com/kronotempfest/poco_surya_dump.git
+      BRANCH: ${{ inputs.branch }}
+      PATTERN: ${{ inputs.pattern }}
+    steps:
+      - name: Clone tanpa isi file
+        run: |
+          GIT_LFS_SKIP_SMUDGE=1 git clone --depth=1 --filter=blob:none --no-checkout \
+            --single-branch -b "$BRANCH" "$REPO" dump
+
+      - name: Pilih file kamera
+        run: |
+          git -C dump -c core.quotePath=false ls-tree -r --name-only HEAD \
+            | grep -iE -- "$PATTERN" > camera-files.txt \
+            || { echo "::error::Tidak ada file yang cocok"; exit 1; }
+          echo "Jumlah file: $(wc -l < camera-files.txt)"
+          cat camera-files.txt
+
+      - name: Unduh hanya file terpilih
+        run: |
+          sed -e 's/[][*?\\]/\\&/g' -e 's|^|/|' camera-files.txt \
+            | git -C dump sparse-checkout set --no-cone --stdin
+          GIT_LFS_SKIP_SMUDGE=1 git -C dump checkout "$BRANCH"
+
+          # Ambil isi asli jika ada file yang disimpan di Git LFS
+          if git -C dump lfs ls-files -n | grep -iE -- "$PATTERN" > lfs.txt; then
+            git -C dump lfs pull --include="$(paste -sd, lfs.txt)"
+          fi
+
+      - name: Kemas hasil
+        run: |
+          mkdir out
+          cp camera-files.txt out/
+          tar -C dump --exclude=.git -czf out/camera-blobs-surya.tar.gz .
+          (cd out && sha256sum camera-blobs-surya.tar.gz > SHA256SUMS)
+          du -h out/*
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: camera-blobs-surya
+          path: out/
+          compression-level: 0
+          if-no-files-found: error
