@@ -1,0 +1,118 @@
+name: Sync stock camera libs (surya dump)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: GitHub Actions run id that produced camera-blobs-surya artifact
+        required: true
+        default: "49079790197"
+      artifact_name:
+        description: Artifact name
+        required: true
+        default: "camera-blobs-surya"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: Sync libs from stock dump artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          fetch-depth: 0
+
+      - name: Download stock camera blob artifact
+        env:
+          RUN_ID: ${{ inputs.source_run_id }}
+          ARTIFACT_NAME: ${{ inputs.artifact_name }}
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/camblobs
+          gh run download "$RUN_ID" -n "$ARTIFACT_NAME" -R "${GITHUB_REPOSITORY}" -D /tmp/camblobs
+          ls -lh /tmp/camblobs
+          mkdir -p /tmp/dump_extract
+          tar -xzf /tmp/camblobs/camera-blobs-surya.tar.gz -C /tmp/dump_extract
+          echo "=== extracted top-level ==="
+          ls /tmp/dump_extract | head -40
+
+      - name: Sync vendor camera libs into module
+        run: |
+          set -euxo pipefail
+          python3 tools/sync_stock_camera_libs.py /tmp/dump_extract
+          echo "=== vendor/lib64 ==="
+          ls -1 vendor/lib64 2>/dev/null | wc -l || true
+          echo "=== vendor/lib ==="
+          ls -1 vendor/lib 2>/dev/null | wc -l || true
+
+      - name: Bump module version
+        run: |
+          set -euxo pipefail
+          SHA="$(git rev-parse --short HEAD || true)"
+          # version will be finalized after commit; use placeholder SHA token
+          cat > module.prop <<PROP
+          id=surya_miuicamera
+          name=MIUI Camera for Surya (experimental)
+          version=7-los22-stock-dump-sjgmixm
+          versionCode=7
+          author=Surya
+          description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps ROM camera HAL. MIVI init patched + flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump).
+          PROP
+          sed -i 's/^          //' module.prop
+          echo "=== module.prop ==="
+          cat module.prop
+
+      - name: Commit synced libs
+        run: |
+          set -euxo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A vendor module.prop tools/stock-camera-libs*.txt
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Sync stock MIUI camera vendor libs from SJGMIXM dump (v7)"
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase "origin/${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Build module ZIP
+        run: |
+          set -euxo pipefail
+          OUT="SuryaMiuiCamera-surya-LOS22-v7-stock-dump.zip"
+          rm -f "$OUT"
+          zip -r9 "$OUT" module.prop customize.sh service.sh system vendor
+          ls -lh "$OUT"
+          sha256sum "$OUT"
+          echo "ZIP_NAME=$OUT" >> "$GITHUB_ENV"
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          TAG="v7-los22-stock-dump"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP_NAME" --clobber
+            gh release edit "$TAG" --notes "SuryaMiuiCamera v7 (LOS22 / Android 15 / surya) - MIVI fix + stock dump camera libs
+
+Source: kronotempfest/poco_surya_dump (qssi-user-12-SKQ1.211019.001-V14.0.2.0.SJGMIXM-release-keys), extracted via workflow run ${{ inputs.source_run_id }} (camera-blobs-surya artifact).
+Includes ALL flat vendor/lib64/*.so and vendor/lib/*.so files from the camera-filtered stock dump (excluding hw/ and camera/ HAL subdirs). See tools/stock-camera-libs-copied.txt for the exact list.
+Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental." 
+          else
+            gh release create "$TAG" "$ZIP_NAME" \
+              --title "SuryaMiuiCamera v7 (LOS22 surya, stock dump libs)" \
+              --notes "SuryaMiuiCamera v7 (LOS22 / Android 15 / surya) - MIVI fix + stock dump camera libs
+
+Source: kronotempfest/poco_surya_dump (qssi-user-12-SKQ1.211019.001-V14.0.2.0.SJGMIXM-release-keys), extracted via workflow run ${{ inputs.source_run_id }} (camera-blobs-surya artifact).
+Includes ALL flat vendor/lib64/*.so and vendor/lib/*.so files from the camera-filtered stock dump (excluding hw/ and camera/ HAL subdirs). See tools/stock-camera-libs-copied.txt for the exact list.
+Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental."
+          fi
