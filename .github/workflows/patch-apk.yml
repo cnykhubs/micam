@@ -2,6 +2,12 @@ name: Patch APK (MIVI missing-lib fix)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - arena/81d9cd0e-micam
+    paths:
+      - '.github/workflows/patch-apk.yml'
+      - 'tools/patch_mivi_init.py'
 
 permissions:
   contents: write
