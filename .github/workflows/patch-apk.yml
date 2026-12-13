@@ -1,0 +1,156 @@
+name: Patch APK (MIVI missing-lib fix)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch-build:
+    name: Patch, rebuild, sign, publish ZIP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (with LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 0
+
+      - name: Verify APK is real
+        run: |
+          set -euxo pipefail
+          APK="system/priv-app/SuryaMiuiCamera/SuryaMiuiCamera.apk"
+          ls -lh "$APK"
+          python3 -c "b=open('$APK','rb').read(4); assert b[:2]==b'PK', 'LFS pointer, not APK'"
+          sha256sum "$APK"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install apktool
+        env:
+          APKTOOL_VERSION: 3.0.3
+        run: |
+          set -euxo pipefail
+          sudo mkdir -p /opt/apktool
+          sudo curl -fsSL -o /opt/apktool/apktool.jar \
+            "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar"
+          printf '#!/bin/sh\nexec java -jar /opt/apktool/apktool.jar "$@"\n' | sudo tee /opt/apktool/apktool >/dev/null
+          sudo chmod +x /opt/apktool/apktool /opt/apktool/apktool.jar
+          echo "/opt/apktool" >> "$GITHUB_PATH"
+          export PATH="/opt/apktool:$PATH"
+          apktool --version
+
+      - name: Decode APK
+        run: |
+          set -euxo pipefail
+          rm -rf /tmp/apktool_out
+          apktool d -f -o /tmp/apktool_out system/priv-app/SuryaMiuiCamera/SuryaMiuiCamera.apk
+
+      - name: Apply smali patches
+        run: |
+          set -euxo pipefail
+          python3 tools/patch_mivi_init.py /tmp/apktool_out
+
+      - name: Rebuild APK
+        run: |
+          set -euxo pipefail
+          apktool b -o /tmp/SuryaMiuiCamera.unsigned.apk /tmp/apktool_out
+          ls -lh /tmp/SuryaMiuiCamera.unsigned.apk
+
+      - name: Zipalign and sign APK
+        run: |
+          set -euxo pipefail
+          BUILD_TOOLS=$(ls -1d "${ANDROID_HOME}"/build-tools/*/ | sort -V | tail -1)
+          echo "Using build-tools: $BUILD_TOOLS"
+          "${BUILD_TOOLS}zipalign" -p 4 /tmp/SuryaMiuiCamera.unsigned.apk /tmp/SuryaMiuiCamera.aligned.apk
+          keytool -genkeypair -v \
+            -keystore /tmp/debug.keystore -alias micam-debug \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=micam-debug,O=micam,C=ID"
+          "${BUILD_TOOLS}apksigner" sign \
+            --ks /tmp/debug.keystore \
+            --ks-key-alias micam-debug \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out /tmp/SuryaMiuiCamera.signed.apk \
+            /tmp/SuryaMiuiCamera.aligned.apk
+          "${BUILD_TOOLS}apksigner" verify --print-certs /tmp/SuryaMiuiCamera.signed.apk
+          ls -lh /tmp/SuryaMiuiCamera.signed.apk
+
+      - name: Replace APK in repo
+        run: |
+          set -euxo pipefail
+          cp /tmp/SuryaMiuiCamera.signed.apk system/priv-app/SuryaMiuiCamera/SuryaMiuiCamera.apk
+          ls -lh system/priv-app/SuryaMiuiCamera/SuryaMiuiCamera.apk
+          sha256sum system/priv-app/SuryaMiuiCamera/SuryaMiuiCamera.apk
+
+      - name: Bump module version
+        run: |
+          set -euxo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('module.prop')
+          s = p.read_text()
+          s = s.replace('version=2-los22-b9e144441b', 'version=3-los22-b9e144441b-mivi-fix', 1)
+          s = s.replace('versionCode=2', 'versionCode=3', 1)
+          s = s.replace(
+              'description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps the ROM camera HAL.',
+              'description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps the ROM camera HAL. Patched to skip missing libmialgoengine.so (MIVI) on non-MIUI ROM.',
+              1)
+          p.write_text(s)
+          print(p.read_text())
+          PY
+
+      - name: Commit patched APK
+        run: |
+          set -euxo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git lfs install
+          git add .gitattributes system/priv-app/SuryaMiuiCamera/SuryaMiuiCamera.apk module.prop
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "$(cat <<'EOF'
+          Patch APK: skip missing libmialgoengine.so (MIVI) init
+
+          Logcat on surya/LineageOS 22 showed LocalParallelService crashing
+          because libmialgoengine.so is not present on the ROM. Patch
+          MiCameraAlgo.init() and LocalBinder.initMiviEngine() to catch the
+          failure and continue without MIVI.
+          EOF
+          )"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Build module ZIP
+        run: |
+          set -euxo pipefail
+          OUT="SuryaMiuiCamera-surya-LOS22-v3-mivi-fix.zip"
+          rm -f "$OUT"
+          zip -r9 "$OUT" module.prop customize.sh service.sh system
+          ls -lh "$OUT"
+          sha256sum "$OUT"
+          echo "ZIP_NAME=$OUT" >> "$GITHUB_ENV"
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          TAG="v3-los22-surya-mivi-fix"
+          TITLE="SuryaMiuiCamera v3 (LOS22 / Android 15 / surya) - MIVI init fix"
+          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15). Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/). v3 patches MiCameraAlgo.init()/LocalParallelService to tolerate missing /vendor/lib64/libmialgoengine.so on LineageOS (continues without MIVI). Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental."
+          if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP_NAME" --repo "${GITHUB_REPOSITORY}" --clobber
+            gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --title "$TITLE" --notes "$NOTES" --prerelease
+          else
+            gh release create "$TAG" "$ZIP_NAME" --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" --title "$TITLE" --notes "$NOTES" --prerelease
+          fi
+          gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" --json url,assets --jq '{url, assets: [.assets[].name]}'
