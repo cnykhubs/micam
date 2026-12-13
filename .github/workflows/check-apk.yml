@@ -7,6 +7,7 @@ on:
       - arena/81d9cd0e-micam
     paths:
       - 'system/app/SuryaMiuiCamera/SuryaMiuiCamera.apk'
+      - 'system/priv-app/SuryaMiuiCamera/SuryaMiuiCamera.apk'
       - '.github/workflows/check-apk.yml'
       - 'tools/inspect_camera_apk.sh'
 
@@ -23,11 +24,28 @@ jobs:
         with:
           lfs: true
 
+      - name: Resolve APK path
+        id: apk
+        run: |
+          set -euo pipefail
+          for p in \
+            system/priv-app/SuryaMiuiCamera/SuryaMiuiCamera.apk \
+            system/app/SuryaMiuiCamera/SuryaMiuiCamera.apk; do
+            if [ -f "$p" ]; then
+              echo "path=$p" >> "$GITHUB_OUTPUT"
+              echo "Using APK: $p"
+              exit 0
+            fi
+          done
+          echo "APK not found" >&2
+          exit 1
+
       - name: Confirm APK is real (not LFS pointer)
         run: |
           set -euxo pipefail
-          ls -lh system/app/SuryaMiuiCamera/SuryaMiuiCamera.apk
-          python3 -c "b=open('system/app/SuryaMiuiCamera/SuryaMiuiCamera.apk','rb').read(4); print('magic:', b.hex()); assert b[:2] == b'PK', 'APK is not a real zip/apk (LFS pointer?)'"
+          APK="${{ steps.apk.outputs.path }}"
+          ls -lh "$APK"
+          python3 -c "b=open('$APK','rb').read(4); print('magic:', b.hex()); assert b[:2] == b'PK', 'APK is not a real zip/apk (LFS pointer?)'"
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -52,9 +70,9 @@ jobs:
       - name: Decode APK with apktool
         run: |
           set -euxo pipefail
-          apktool d -f -o /tmp/apktool_out system/app/SuryaMiuiCamera/SuryaMiuiCamera.apk
+          apktool d -f -o /tmp/apktool_out "${{ steps.apk.outputs.path }}"
           echo "=== apktool.yml ==="
-          sed -n '1,160p' /tmp/apktool_out/apktool.yml
+          sed -n '1,200p' /tmp/apktool_out/apktool.yml
 
       - name: Dump manifest and package info
         run: |
@@ -69,39 +87,36 @@ jobs:
           ns = {'android': 'http://schemas.android.com/apk/res/android'}
           m = ET.parse('/tmp/apktool_out/AndroidManifest.xml')
           root = m.getroot()
+          def a(el, name, default=None):
+              return el.get('{http://schemas.android.com/apk/res/android}' + name, default)
           print('package:', root.get('package'))
-          print('sharedUserId:', root.get('{http://schemas.android.com/apk/res/android}sharedUserId'))
+          print('sharedUserId:', a(root, 'sharedUserId'))
           print('platformBuildVersionName:', root.get('platformBuildVersionName'))
+          print('platformBuildVersionCode:', root.get('platformBuildVersionCode'))
           for tag in ('uses-sdk',):
               for el in root.findall(tag):
                   for k,v in el.attrib.items():
                       print(tag+':', k.replace('{http://schemas.android.com/apk/res/android}','android:'), '=', v)
-          print('\n=== uses-permission (first 80) ===')
-          for i, el in enumerate(root.findall('uses-permission')):
-              if i < 80:
-                  print(el.get('{http://schemas.android.com/apk/res/android}name'))
+          print('\n=== uses-permission ===')
+          for el in root.findall('uses-permission'):
+              print(a(el, 'name'))
           print('\n=== uses-feature ===')
           for el in root.findall('uses-feature'):
-              print(el.get('{http://schemas.android.com/apk/res/android}name'), 'required=', el.get('{http://schemas.android.com/apk/res/android}required'))
+              print(a(el, 'name'), 'required=', a(el, 'required'))
           print('\n=== uses-library ===')
           app = root.find('application')
           if app is not None:
               for el in app.findall('uses-library'):
-                  print(el.get('{http://schemas.android.com/apk/res/android}name'), 'required=', el.get('{http://schemas.android.com/apk/res/android}required'))
+                  print(a(el, 'name'), 'required=', a(el, 'required'))
           print('\n=== application attrs ===')
           if app is not None:
               for k,v in app.attrib.items():
                   print(k.replace('{http://schemas.android.com/apk/res/android}','android:'), '=', v)
-          print('\n=== main activities ===')
+          print('\n=== component summary ===')
           if app is not None:
-              for act in app.findall('activity'):
-                  name = act.get('{http://schemas.android.com/apk/res/android}name')
-                  exported = act.get('{http://schemas.android.com/apk/res/android}exported')
-                  for f in act.findall('intent-filter'):
-                      for a in f.findall('action'):
-                          an = a.get('{http://schemas.android.com/apk/res/android}name')
-                          if an in ('android.intent.action.MAIN', 'android.media.action.IMAGE_CAPTURE', 'android.media.action.VIDEO_CAPTURE', 'android.media.action.STILL_IMAGE_CAMERA'):
-                              print(name, 'exported=', exported, 'action=', an)
+              for tag in ('activity', 'activity-alias', 'service', 'receiver', 'provider'):
+                  for el in app.findall(tag):
+                      print(tag+':', a(el,'name'), 'exported='+str(a(el,'exported')))
           PY
 
       - name: Scan smali for MIUI/AOSP-compat red flags
@@ -110,31 +125,42 @@ jobs:
           OUT=/tmp/apk-report/smali-scan.txt
           {
             echo "== MIUI framework references =="
-            grep -RhoE 'Lmiui/[^;]+' /tmp/apktool_out/smali* 2>/dev/null | sort -u | head -120 || true
+            grep -RhoE 'Lmiui/[^;]+' /tmp/apktool_out/smali* 2>/dev/null | sort -u | head -160 || true
             echo
             echo "== com.miui / com.xiaomi references (class names) =="
-            grep -RhoE 'Lcom/(miui|xiaomi)/[^;]+' /tmp/apktool_out/smali* 2>/dev/null | sort -u | head -120 || true
+            grep -RhoE 'Lcom/(miui|xiaomi)/[^;]+' /tmp/apktool_out/smali* 2>/dev/null | sort -u | head -160 || true
             echo
             echo "== android.miui references =="
-            grep -RhoE 'Landroid/miui/[^;]+' /tmp/apktool_out/smali* 2>/dev/null | sort -u | head -120 || true
+            grep -RhoE 'Landroid/miui/[^;]+' /tmp/apktool_out/smali* 2>/dev/null | sort -u | head -80 || true
             echo
-            echo "== SystemProperties / feature checks =="
-            grep -RhoE 'ro\.(miui|mi\.|product|build|vendor)\.[a-zA-Z0-9_.]+' /tmp/apktool_out/smali* 2>/dev/null | sort -u | head -120 || true
+            echo "== System property reads (ro.miui/ro.mi/ro.vendor/ro.build/ro.product) =="
+            grep -RhoE 'ro\.(miui|mi|product|build|vendor)\.[a-zA-Z0-9_.]+' /tmp/apktool_out/smali* 2>/dev/null | sort -u | head -160 || true
             echo
-            echo "== lib loading =="
-            grep -RhoE 'System\.loadLibrary\([^\)]+' /tmp/apktool_out/smali* 2>/dev/null | sed 's/.*(//' | sort -u | head -120 || true
+            echo "== Native library loadLibrary() call sites =="
+            grep -Rln 'Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V' /tmp/apktool_out/smali* 2>/dev/null | head -80 || true
             echo
-            echo "== Build.IS_MIUI / IS_INTERNATIONAL_BUILD / checkAuth / verify =="
-            grep -RlnE 'IS_MIUI|IS_INTERNATIONAL_BUILD|verifyCamera|checkAuth|validateLicense|isSupportGoogleLens' /tmp/apktool_out/smali* 2>/dev/null | head -60 || true
+            echo "== Native library names (const-string near loadLibrary) =="
+            grep -RhB5 'Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V' /tmp/apktool_out/smali* 2>/dev/null \
+              | grep -oE '"[^"]+"' | tr -d '"' | sort -u | head -120 || true
+            echo
+            echo "== Build.IS_MIUI / IS_INTERNATIONAL_BUILD / checkAuth / verifyCamera =="
+            grep -RlnE 'IS_MIUI|IS_INTERNATIONAL_BUILD|verifyCamera|checkAuth|validateLicense|isSupportGoogleLens' /tmp/apktool_out/smali* 2>/dev/null | head -80 || true
+            echo
+            echo "== MiuiCamera/DeviceBuild references =="
+            grep -RlnE 'Lcom/android/camera/DeviceBuild;|Lmiui/os/Build;->IS_' /tmp/apktool_out/smali* 2>/dev/null | head -80 || true
           } | tee "$OUT"
 
       - name: List bundled native libs (from APK)
         run: |
           set -euxo pipefail
-          echo "== lib/arm64-v8a =="
-          (cd /tmp/apktool_out && find lib/arm64-v8a -maxdepth 1 -type f -printf '%f\n' | sort) || true
-          echo "== lib/armeabi-v7a =="
-          (cd /tmp/apktool_out && find lib/armeabi-v7a -maxdepth 1 -type f -printf '%f\n' | sort) || true
+          {
+            echo "== lib/arm64-v8a =="
+            (cd /tmp/apktool_out && find lib/arm64-v8a -maxdepth 1 -type f -printf '%f\n' | sort) || true
+            echo "== lib/armeabi-v7a =="
+            (cd /tmp/apktool_out && find lib/armeabi-v7a -maxdepth 1 -type f -printf '%f\n' | sort) || true
+            echo "== assets/native/libs (if present) =="
+            (cd /tmp/apktool_out && find assets -type f -name '*.so' | sort) || true
+          } | tee /tmp/apk-report/apk-libs.txt
 
       - name: Collect report into repo
         run: |
@@ -143,10 +169,10 @@ jobs:
           cp /tmp/apk-report/AndroidManifest.xml tools/apk-report/AndroidManifest.xml
           cp /tmp/apk-report/apktool.yml tools/apk-report/apktool.yml
           cp /tmp/apk-report/smali-scan.txt tools/apk-report/smali-scan.txt
+          cp /tmp/apk-report/apk-libs.txt tools/apk-report/apk-libs.txt
           # A small machine-readable summary for quick review in-repo.
           python3 - <<'PY2'
-          import xml.etree.ElementTree as ET, json, os
-          ns = {'android': 'http://schemas.android.com/apk/res/android'}
+          import xml.etree.ElementTree as ET, json
           root = ET.parse('tools/apk-report/AndroidManifest.xml').getroot()
           def a(el, name):
               return el.get('{http://schemas.android.com/apk/res/android}' + name)
@@ -154,6 +180,8 @@ jobs:
           data = {
               'package': root.get('package'),
               'sharedUserId': a(root, 'sharedUserId'),
+              'platformBuildVersionName': root.get('platformBuildVersionName'),
+              'platformBuildVersionCode': root.get('platformBuildVersionCode'),
               'uses_sdk': {},
               'permissions': [a(el,'name') for el in root.findall('uses-permission') if a(el,'name')],
               'uses_libraries': [],
@@ -171,12 +199,15 @@ jobs:
               }
           if app is not None:
               data['application'] = {
+                  'name': a(app,'name'),
                   'label': a(app,'label'),
                   'icon': a(app,'icon'),
                   'extractNativeLibs': a(app,'extractNativeLibs'),
                   'requestLegacyExternalStorage': a(app,'requestLegacyExternalStorage'),
                   'usesCleartextTraffic': a(app,'usesCleartextTraffic'),
                   'appComponentFactory': a(app,'appComponentFactory'),
+                  'backupAgent': a(app,'backupAgent'),
+                  'networkSecurityConfig': a(app,'networkSecurityConfig'),
               }
               for el in app.findall('uses-library'):
                   data['uses_libraries'].append({'name': a(el,'name'), 'required': a(el,'required')})
@@ -212,4 +243,4 @@ jobs:
             exit 0
           fi
           git commit -m "chore: update apktool inspection report [skip ci]"
-          git push origin HEAD:${GITHUB_REF_NAME}
+          git push origin "HEAD:${GITHUB_REF_NAME}"

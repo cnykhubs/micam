@@ -6,11 +6,19 @@ set -euo pipefail
 #   ./tools/inspect_camera_apk.sh [path/to/SuryaMiuiCamera.apk] [output_dir]
 #
 # Defaults:
-#   apk: system/app/SuryaMiuiCamera/SuryaMiuiCamera.apk (relative to repo root)
+#   apk: system/priv-app/SuryaMiuiCamera/SuryaMiuiCamera.apk (repo root)
 #   out: /tmp/micam-apktool-report
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APK="${1:-$ROOT/system/app/SuryaMiuiCamera/SuryaMiuiCamera.apk}"
+APK_DEFAULT_PRIV="$ROOT/system/priv-app/SuryaMiuiCamera/SuryaMiuiCamera.apk"
+APK_DEFAULT_APP="$ROOT/system/app/SuryaMiuiCamera/SuryaMiuiCamera.apk"
+if [ -n "${1:-}" ]; then
+  APK="$1"
+elif [ -f "$APK_DEFAULT_PRIV" ]; then
+  APK="$APK_DEFAULT_PRIV"
+else
+  APK="$APK_DEFAULT_APP"
+fi
 OUT="${2:-/tmp/micam-apktool-report}"
 DECODE_DIR="${OUT}/decoded"
 
@@ -42,7 +50,6 @@ cp "$DECODE_DIR/apktool.yml" "$OUT/apktool.yml"
 echo "== manifest summary =="
 python3 - "$DECODE_DIR/AndroidManifest.xml" <<'PY'
 import sys, xml.etree.ElementTree as ET
-ns = {'android': 'http://schemas.android.com/apk/res/android'}
 root = ET.parse(sys.argv[1]).getroot()
 def a(el, name):
     return el.get('{http://schemas.android.com/apk/res/android}' + name)
@@ -53,6 +60,7 @@ for el in root.findall('uses-sdk'):
     print('uses-sdk targetSdkVersion:', a(el, 'targetSdkVersion'))
 app = root.find('application')
 if app is not None:
+    print('application.name:', a(app, 'name'))
     print('application.label:', a(app, 'label'))
     print('application.icon:', a(app, 'icon'))
     print('application.extractNativeLibs:', a(app, 'extractNativeLibs'))
@@ -73,13 +81,16 @@ PY
 echo "== MIUI/Xiaomi smali references =="
 {
   echo "## Lmiui/"
-  grep -RhoE 'Lmiui/[^;]+' "$DECODE_DIR"/smali* 2>/dev/null | sort -u | head -120 || true
+  grep -RhoE 'Lmiui/[^;]+' "$DECODE_DIR"/smali* 2>/dev/null | sort -u | head -160 || true
   echo
   echo "## Lcom/miui/ Lcom/xiaomi/"
-  grep -RhoE 'Lcom/(miui|xiaomi)/[^;]+' "$DECODE_DIR"/smali* 2>/dev/null | sort -u | head -120 || true
+  grep -RhoE 'Lcom/(miui|xiaomi)/[^;]+' "$DECODE_DIR"/smali* 2>/dev/null | sort -u | head -160 || true
   echo
   echo "## System properties"
-  grep -RhoE 'ro\.(miui|mi|product|build|vendor)\.[a-zA-Z0-9_.]+' "$DECODE_DIR"/smali* 2>/dev/null | sort -u | head -120 || true
+  grep -RhoE 'ro\.(miui|mi|product|build|vendor)\.[a-zA-Z0-9_.]+' "$DECODE_DIR"/smali* 2>/dev/null | sort -u | head -160 || true
+  echo
+  echo "## loadLibrary call sites"
+  grep -Rln 'Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V' "$DECODE_DIR"/smali* 2>/dev/null | head -80 || true
 } | tee "$OUT/smali-miui-refs.txt"
 
 echo "== native libs in apk =="

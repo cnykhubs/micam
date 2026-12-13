@@ -1,6 +1,6 @@
 id=surya_miuicamera
 name=MIUI Camera for Surya (experimental)
-version=1-b9e144441b
-versionCode=1
+version=2-los22-b9e144441b
+versionCode=2
 author=Surya
-description=Stock camera app layer only, Android 15. Keeps the ROM camera HAL.
+description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps the ROM camera HAL.
