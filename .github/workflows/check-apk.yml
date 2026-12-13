@@ -46,6 +46,7 @@ jobs:
           printf '#!/bin/sh\nexec java -jar /opt/apktool/apktool.jar "$@"\n' | sudo tee /opt/apktool/apktool >/dev/null
           sudo chmod +x /opt/apktool/apktool /opt/apktool/apktool.jar
           echo "/opt/apktool" >> "$GITHUB_PATH"
+          export PATH="/opt/apktool:$PATH"
           apktool --version
 
       - name: Decode APK with apktool
