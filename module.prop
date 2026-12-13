@@ -1,0 +1,6 @@
+id=surya_miuicamera
+name=MIUI Camera for Surya (experimental)
+version=1-b9e144441b
+versionCode=1
+author=Surya
+description=Stock camera app layer only, Android 15. Keeps the ROM camera HAL.
