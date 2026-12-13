@@ -1,6 +1,6 @@
 id=surya_miuicamera
 name=MIUI Camera for Surya (experimental)
-version=6-los22-muppets-vendor
-versionCode=6
+version=7-los22-stock-dump-sjgmixm
+versionCode=7
 author=Surya
-description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps ROM camera HAL. MIVI init patched + camera vendor libs from TheMuppets lineage-22.2.
+description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps ROM camera HAL. MIVI init patched + flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump).
