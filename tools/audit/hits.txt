@@ -2,10 +2,14 @@
 
 ## Matching files
 - smali/com/android/camera/ActivityBase.smali: ['context-copy']
+- smali/com/android/camera/Camera$14.smali: ['context-copy']
+- smali/com/android/camera/Camera$20.smali: ['context-copy']
 - smali/com/android/camera/Camera.smali: ['SYSTEM_PERMISSION_DECLARE', 'com.miui.securitycenter', 'context-copy', 'requestCtaDialog']
 - smali/com/android/camera/OnScreenHint.smali: ['context-copy']
 - smali/com/android/camera/Util$4.smali: ['com.miui.securitycenter']
 - smali/com/android/camera/Util.smali: ['com.miui.securitycenter']
+- smali/com/android/camera/fragment/CtaNoticeFragment$CTA.smali: ['context-copy']
 - smali/com/android/camera/permission/PermissionManager.smali: ['context-copy']
+- smali_classes2/com/android/camera/ui/ScreenHint.smali: ['context-copy']
 - smali_classes2/com/miui/riskcontrol/SensitiveWordUtils.smali: ['com.miui.securitycenter']
 - smali_classes2/com/xiaomi/onetrack/util/u.smali: ['com.miui.securitycenter']
