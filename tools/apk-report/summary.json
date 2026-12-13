@@ -1,6 +1,8 @@
 {
   "package": "com.android.camera",
   "sharedUserId": null,
+  "platformBuildVersionName": "11",
+  "platformBuildVersionCode": "30",
   "uses_sdk": {},
   "permissions": [
     "android.permission.CAMERA",
@@ -65,12 +67,15 @@
     }
   ],
   "application": {
+    "name": "com.android.camera.CameraAppImpl",
     "label": "@string/camera_label",
     "icon": "@mipmap/ic_launcher_camera",
     "extractNativeLibs": "false",
     "requestLegacyExternalStorage": null,
     "usesCleartextTraffic": null,
-    "appComponentFactory": "androidx.core.app.CoreComponentFactory"
+    "appComponentFactory": "androidx.core.app.CoreComponentFactory",
+    "backupAgent": "com.android.camera.backup.CameraBackupAgent",
+    "networkSecurityConfig": "@xml/network_security_config"
   },
   "activities": [
     {

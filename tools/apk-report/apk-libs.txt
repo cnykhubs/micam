@@ -1,0 +1,33 @@
+== lib/arm64-v8a ==
+libCameraEffectJNI.so
+libDocumentProcess.so
+libYuvWatermark.so
+libc++.so
+libc++_shared.so
+libcamera_arcsoft_handgesture.so
+libcamera_handgesture_mpbase.so
+libcamera_requestutil_jni.so
+libcamera_video_mein_algo_jni.so
+libcamera_yuv_jni.so
+libdmabufheap.so
+libhandengine.arcsoft.so
+libijkffmpeg.so
+libijkplayer.so
+libijksdl.so
+libion.so
+libmialgo_saliency.so
+libmialgo_saliency_jni.so
+libmiuiblursdk.so
+libmulti-wakeup-engine.so
+libvideo_extra_color_converter.so
+libvideo_extra_interpolator.so
+libyuv.so
+== lib/armeabi-v7a ==
+libCameraEffectJNI.so
+libc++_shared.so
+libcamera_arcsoft_handgesture.so
+libcamera_handgesture_mpbase.so
+libhandengine.arcsoft.so
+libmiuiblursdk.so
+libmulti-wakeup-engine.so
+== assets/native/libs (if present) ==
