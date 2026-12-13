@@ -162,10 +162,33 @@ jobs:
             (cd /tmp/apktool_out && find assets -type f -name '*.so' | sort) || true
           } | tee /tmp/apk-report/apk-libs.txt
 
+      - name: Dump crash-relevant smali
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/apk-report/crash-smali
+          for f in \
+            smali_classes2/com/xiaomi/engine/MiCameraAlgo.smali \
+            smali_classes2/com/xiaomi/engine/MiCamAlgoInterfaceJNI.smali \
+            smali_classes2/com/xiaomi/engine/MiaNodeJNI.smali \
+            smali/com/android/camera/LocalParallelService.smali; do
+            if [ -f "/tmp/apktool_out/$f" ]; then
+              mkdir -p "/tmp/apk-report/crash-smali/$(dirname "$f")"
+              cp "/tmp/apktool_out/$f" "/tmp/apk-report/crash-smali/$f"
+            else
+              echo "MISSING: $f"
+            fi
+          done
+          find /tmp/apktool_out -name 'LocalParallelService*.smali' -exec bash -c 'mkdir -p "/tmp/apk-report/crash-smali/$(dirname "${1#/tmp/apktool_out/}")" && cp "$1" "/tmp/apk-report/crash-smali/${1#/tmp/apktool_out/}"' _ {} \;
+          find /tmp/apktool_out -path '*/com/xiaomi/engine/*.smali' -exec bash -c 'mkdir -p "/tmp/apk-report/crash-smali/$(dirname "${1#/tmp/apktool_out/}")" && cp "$1" "/tmp/apk-report/crash-smali/${1#/tmp/apktool_out/}"' _ {} \;
+          find /tmp/apk-report/crash-smali -type f | sort | tee /tmp/apk-report/crash-smali-files.txt
+
       - name: Collect report into repo
         run: |
           set -euxo pipefail
           mkdir -p tools/apk-report
+          rm -rf tools/apk-report/crash-smali
+          cp -r /tmp/apk-report/crash-smali tools/apk-report/crash-smali
+          cp /tmp/apk-report/crash-smali-files.txt tools/apk-report/crash-smali-files.txt
           cp /tmp/apk-report/AndroidManifest.xml tools/apk-report/AndroidManifest.xml
           cp /tmp/apk-report/apktool.yml tools/apk-report/apktool.yml
           cp /tmp/apk-report/smali-scan.txt tools/apk-report/smali-scan.txt
