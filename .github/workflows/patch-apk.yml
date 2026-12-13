@@ -136,7 +136,7 @@ jobs:
       - name: Build module ZIP
         run: |
           set -euxo pipefail
-          OUT="SuryaMiuiCamera-surya-LOS22-v4-mivi-vendor.zip"
+          OUT="SuryaMiuiCamera-surya-LOS22-v5-full-cam-libs.zip"
           rm -f "$OUT"
           zip -r9 "$OUT" module.prop customize.sh service.sh system
           ls -lh "$OUT"
@@ -148,9 +148,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euxo pipefail
-          TAG="v4-los22-surya-mivi-vendor"
-          TITLE="SuryaMiuiCamera v4 (LOS22 / Android 15 / surya) - MIVI fix + vendor mialgo libs"
-          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15). Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/). v4 includes v3 MIVI init patch (tolerates missing libmialgoengine.so) plus bundled MIUI mialgo vendor libs (libmialgoengine/basic/fs/rfs/sd/utils) in vendor/lib64 overlay. Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental; vendor blob ABI compatibility on LOS 22 is not guaranteed."
+          TAG="v5-los22-surya-full-cam-libs"
+          TITLE="SuryaMiuiCamera v5 (LOS22 / Android 15 / surya) - MIVI fix + full camera vendor libs"
+          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15). Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/). v5 includes MIVI init patch (tolerates missing libmialgoengine.so) plus bundled MIUI/Arcsoft camera vendor algo libs in vendor/lib64 overlay (from surya MIUI vendor dump, ArrowOS-Devices arrow-11.0). Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental; vendor blob ABI compatibility on LOS 22 is not guaranteed."
           if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ZIP_NAME" --repo "${GITHUB_REPOSITORY}" --clobber
             gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --title "$TITLE" --notes "$NOTES" --prerelease
