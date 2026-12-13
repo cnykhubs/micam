@@ -1,6 +1,6 @@
 id=surya_miuicamera
 name=MIUI Camera for Surya (experimental)
-version=7-los22-stock-dump-sjgmixm
-versionCode=7
+version=8-los22-surya-stockdump-cta-fix
+versionCode=8
 author=Surya
-description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps ROM camera HAL. MIVI init patched + flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump).
+description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps ROM camera HAL. MIVI init patched (no libmialgoengine crash) + CTA dialog fallback patched (no MIUI SecurityCenter on LOS) + flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump.

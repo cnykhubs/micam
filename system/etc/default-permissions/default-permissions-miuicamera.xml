@@ -2,13 +2,16 @@
 <!--
     Default runtime permission grants for MIUI Camera (com.android.camera).
     Derived from dangerous permissions declared in the APK manifest
-    (versionName=4.5.000740.1, see tools/apk-report/AndroidManifest.xml).
+    (versionName=4.5.000740.1, see tools/apk-report/AndroidManifest.xml)
+    plus READ_EXTERNAL_STORAGE which PermissionManager requests at runtime
+    (observed in logcat on surya / LineageOS 22).
 -->
 <exceptions>
     <exception package="com.android.camera">
         <permission name="android.permission.ACCESS_COARSE_LOCATION" fixed="false"/>
         <permission name="android.permission.ACCESS_FINE_LOCATION" fixed="false"/>
         <permission name="android.permission.CAMERA" fixed="false"/>
+        <permission name="android.permission.READ_EXTERNAL_STORAGE" fixed="false"/>
         <permission name="android.permission.RECORD_AUDIO" fixed="false"/>
         <permission name="android.permission.WRITE_EXTERNAL_STORAGE" fixed="false"/>
     </exception>
