@@ -138,7 +138,7 @@ jobs:
           set -euxo pipefail
           OUT="SuryaMiuiCamera-surya-LOS22-v5-full-cam-libs.zip"
           rm -f "$OUT"
-          zip -r9 "$OUT" module.prop customize.sh service.sh system
+          zip -r9 "$OUT" module.prop customize.sh service.sh system vendor
           ls -lh "$OUT"
           sha256sum "$OUT"
           echo "ZIP_NAME=$OUT" >> "$GITHUB_ENV"

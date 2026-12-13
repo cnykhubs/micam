@@ -33,7 +33,8 @@ jobs:
             module.prop \
             customize.sh \
             service.sh \
-            system
+            system \
+            vendor
           ls -lh "$OUT"
           sha256sum "$OUT"
           echo "ZIP_NAME=$OUT" >> "$GITHUB_ENV"

@@ -276,7 +276,7 @@ jobs:
           set -euxo pipefail
           OUT="SuryaMiuiCamera-surya-LOS22-v2.zip"
           rm -f "$OUT"
-          zip -r9 "$OUT" module.prop customize.sh service.sh system
+          zip -r9 "$OUT" module.prop customize.sh service.sh system vendor
           ls -lh "$OUT"
           sha256sum "$OUT"
           TAG="v2-los22-surya"
