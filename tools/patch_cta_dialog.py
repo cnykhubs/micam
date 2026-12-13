@@ -34,6 +34,22 @@ def replace_once(text: str, old: str, new: str, label: str, marker: str) -> str:
         print(f"already patched: {label}")
         return text
     if old not in text:
+        # apktool may strip smali comments; detect functional patch.
+        functional = old.replace(
+            '''    invoke-static {p0, v0}, Lcom/android/camera/log/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
+
+    goto :goto_1
+
+    .line 22''',
+            '''    invoke-static {p0, v0}, Lcom/android/camera/log/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
+
+    goto :goto_0
+
+    .line 22''',
+        )
+        if functional != old and functional in text:
+            print(f"already patched (functional, comment stripped): {label}")
+            return text
         raise SystemExit(f"PATCH NOT FOUND: {label}")
     return text.replace(old, new, 1)
 

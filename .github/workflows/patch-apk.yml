@@ -65,7 +65,7 @@ jobs:
           python3 tools/patch_mivi_init.py /tmp/apktool_out
           python3 tools/patch_cta_dialog.py /tmp/apktool_out
           echo "=== verify CTA patch ==="
-          grep -n "ARENA_PATCH: MIUI SecurityCenter CTA intent missing on LOS" /tmp/apktool_out/smali/com/android/camera/Camera.smali
+          python3 -c "s=open('/tmp/apktool_out/smali/com/android/camera/Camera.smali').read(); ok=('goto :goto_0' in s.split('requestCtaDialog fail cause:')[1].split('.line 22')[0]); print('CTA_PATCH_OK=' + str(ok)); raise SystemExit(0 if ok else 1)"
           echo "=== verify MIVI patch ==="
           grep -n "missing vendor algo engine" /tmp/apktool_out/smali_classes2/com/xiaomi/engine/MiCameraAlgo.smali | head -5
 
