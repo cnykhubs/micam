@@ -266,6 +266,8 @@ jobs:
             exit 0
           fi
           git commit -m "chore: update apktool inspection report [skip ci]"
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase "origin/${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Build and publish module ZIP (manual runs only)

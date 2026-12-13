@@ -130,6 +130,8 @@ jobs:
           failure and continue without MIVI.
           EOF
           )"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
 
