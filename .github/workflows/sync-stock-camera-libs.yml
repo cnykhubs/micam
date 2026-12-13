@@ -84,7 +84,7 @@ jobs:
             echo "version=4-los22-surya-mivi-cta-fix"
             echo "versionCode=4"
             echo "author=Surya"
-            echo "description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps ROM camera HAL. MIVI init patched + CTA fallback patched + flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump)."
+            echo "description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps ROM camera HAL. MIVI init patched + CTA fallback patched + MIUI camera algo vendor libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump)."
           } > module.prop
           echo "=== module.prop ==="
           cat module.prop
@@ -123,7 +123,7 @@ jobs:
             echo "SuryaMiuiCamera v4 (LOS22 / Android 15 / surya) - MIVI + CTA fix + stock dump camera libs"
             echo ""
             echo "Source: kronotempfest/poco_surya_dump branch ${DUMP_BRANCH}."
-            echo "Selection: flat vendor/lib64/*.so and vendor/lib/*.so files matching camera/algo pattern from the stock dump (hw/ and camera/ HAL subdirs excluded). See tools/stock-camera-libs-copied.txt for the exact list."
+            echo "Selection: MIUI camera algo vendor libs only (no camera HAL/provider/device/camx impl libs, no 32-bit vendor/lib, no hw/camera subdirs). See tools/stock-camera-libs-copied.txt for the exact list."
             echo "Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental."
           } > /tmp/notes.txt
           if gh release view "$TAG" >/dev/null 2>&1; then

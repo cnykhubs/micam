@@ -110,7 +110,7 @@ jobs:
           target_desc = (
               'MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). '
               'Priv-app overlay; keeps ROM camera HAL. MIVI init patched (no libmialgoengine crash) + '
-              'CTA dialog fallback patched (no MIUI SecurityCenter on LOS) + flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump.'
+              'CTA dialog fallback patched (no MIUI SecurityCenter on LOS) + MIUI camera algo vendor libs from stock MIUI V14.0.2.0.SJGMIXM dump.'
           )
           # update fields
           lines = []
@@ -167,7 +167,7 @@ jobs:
           set -euxo pipefail
           TAG="v4-los22-surya-mivi-cta-fix"
           TITLE="SuryaMiuiCamera v4 (LOS22 / Android 15 / surya) - MIVI + CTA fix + stock dump camera libs"
-          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15). Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/). v4 includes MIVI init patch (tolerates missing libmialgoengine.so) + CTA dialog fallback when MIUI SecurityCenter is absent on LOS (fixes requestCtaDialog loop/exit) + flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump). Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental."
+          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15). Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/). v4 includes MIVI init patch (tolerates missing libmialgoengine.so) + CTA dialog fallback when MIUI SecurityCenter is absent on LOS (fixes requestCtaDialog loop/exit) + MIUI camera algo vendor libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump). Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental."
           if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ZIP_NAME" --repo "${GITHUB_REPOSITORY}" --clobber
             gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --title "$TITLE" --notes "$NOTES" --prerelease

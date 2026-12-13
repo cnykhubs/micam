@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Copy camera-related vendor .so libs from an extracted stock dump into the module overlay.
 
-Source: the camera-blobs-surya artifact produced by .github/workflows/camera-blob.yml
-(which extracts camera-matching files from kronotempfest/poco_surya_dump SJGMIXM).
+Source: camera-matching files from kronotempfest/poco_surya_dump SJGMIXM.
 
-Policy (explicit): copy ALL flat vendor/lib64/*.so and vendor/lib/*.so files found in
-the extracted dump. Do NOT copy files from hw/ or other subdirectories (camera HAL
-implementations/providers that must remain the LOS ones). Write an auditable list.
+Policy: copy only MIUI camera algorithm/vendor .so files needed by the MIUI camera
+APK (mialgo/arcsoft/miai/xiaomi/altek/remosaic/beauty/denoiser/etc.). Do NOT copy
+camera HAL/provider/device implementation libs (android.hardware.camera.provider@*,
+camera.device@*, vendor.qti.hardware.camera.device@*, libcamera2ndk_vendor,
+libcamx*, libcamera_nn_stub) because those conflict with LOS camera HAL.
+Only flat vendor/lib64/*.so is copied (no hw/ or camera/ subdirs, no vendor/lib 32-bit).
+Write an auditable list.
 """
 from __future__ import annotations
 import os, shutil, pathlib, sys
@@ -24,15 +27,34 @@ def main() -> int:
     pathlib.Path('tools/stock-camera-libs.txt').write_text('\n'.join(all_files) + ('\n' if all_files else ''))
     print(f'Total files in camera blob: {len(all_files)}')
 
+    def is_algo_lib(name: str) -> bool:
+        # Keep MIUI camera algo/processing libs. Drop HAL/provider/device impls and camx stack.
+        if name.startswith('android.hardware.camera.provider@'):
+            return False
+        if name.startswith('camera.device@'):
+            return False
+        if name.startswith('vendor.qti.hardware.camera.device@'):
+            return False
+        if name in ('libcamera2ndk_vendor.so', 'libcamera_nn_stub.so', 'libtinyxml2_1.so'):
+            return False
+        if name.startswith('libcamx'):
+            return False
+        return True
+
     # Collect candidates first.
     candidates = []
     skipped = []
     for p in sorted(root.rglob('*.so')):
         rel = p.relative_to(root)
         parts = rel.parts
-        # Only flat vendor/lib64/*.so and vendor/lib/*.so (no hw/ camera/ subdirs)
-        if len(parts) == 3 and parts[0] == 'vendor' and parts[1] in ('lib64', 'lib'):
-            candidates.append((p, rel))
+        # Only flat vendor/lib64/*.so (no vendor/lib 32-bit, no hw/ camera/ subdirs)
+        if len(parts) == 3 and parts[0] == 'vendor' and parts[1] == 'lib64':
+            if is_algo_lib(parts[2]):
+                candidates.append((p, rel))
+            else:
+                skipped.append(str(rel) + '  [dropped: HAL/camx/conflict]')
+        elif len(parts) == 3 and parts[0] == 'vendor' and parts[1] == 'lib':
+            skipped.append(str(rel) + '  [dropped: 32-bit vendor/lib]')
         else:
             skipped.append(str(rel))
 
@@ -40,12 +62,18 @@ def main() -> int:
         print('ERROR: no flat vendor/lib64 or vendor/lib .so candidates found', file=sys.stderr)
         return 1
 
-    # Replace flat .so files in vendor/lib64 and vendor/lib with the stock dump set.
-    for libdir in [pathlib.Path('vendor/lib64'), pathlib.Path('vendor/lib')]:
-        if libdir.is_dir():
-            for oldf in libdir.glob('*.so'):
-                oldf.unlink()
-                print(f'  removed old: {oldf}')
+    # Replace flat .so files in vendor/lib64 with the stock dump set.
+    # Remove vendor/lib (32-bit) entirely — not used.
+    lib32 = pathlib.Path('vendor/lib')
+    if lib32.is_dir():
+        for oldf in lib32.glob('*.so'):
+            oldf.unlink()
+            print(f'  removed old 32-bit: {oldf}')
+    lib64 = pathlib.Path('vendor/lib64')
+    if lib64.is_dir():
+        for oldf in lib64.glob('*.so'):
+            oldf.unlink()
+            print(f'  removed old: {oldf}')
 
     copied = []
     for p, rel in candidates:
