@@ -1,0 +1,70 @@
+name: Build module ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build flashable module ZIP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (with LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Verify APK is real
+        run: |
+          set -euxo pipefail
+          APK="system/priv-app/SuryaMiuiCamera/SuryaMiuiCamera.apk"
+          ls -lh "$APK"
+          python3 -c "b=open('$APK','rb').read(4); assert b[:2]==b'PK', 'LFS pointer, not APK'"
+          sha256sum "$APK"
+
+      - name: Build ZIP
+        run: |
+          set -euxo pipefail
+          OUT="SuryaMiuiCamera-surya-LOS22-v2.zip"
+          rm -f "$OUT"
+          zip -r9 "$OUT" \
+            module.prop \
+            customize.sh \
+            service.sh \
+            system
+          ls -lh "$OUT"
+          sha256sum "$OUT"
+          echo "ZIP_NAME=$OUT" >> "$GITHUB_ENV"
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuryaMiuiCamera-surya-LOS22-v2
+          path: SuryaMiuiCamera-surya-LOS22-v2.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          TAG="v2-los22-surya"
+          TITLE="SuryaMiuiCamera v2 (LOS22 / Android 15 / surya)"
+          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15).
+
+          Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/).
+          - Installs MIUI Camera as /system/priv-app overlay
+          - Includes privapp-permissions + default-permissions
+          - Booted install required
+
+          Experimental: keep the stock LineageOS camera as fallback."
+          if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP_NAME" --repo "${GITHUB_REPOSITORY}" --clobber
+            gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --title "$TITLE" --notes "$NOTES" --prerelease
+          else
+            gh release create "$TAG" "$ZIP_NAME" --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" --title "$TITLE" --notes "$NOTES" --prerelease
+          fi
+          gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" --json url --jq '.url'
