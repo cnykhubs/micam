@@ -1,6 +1,6 @@
 id=surya_miuicamera
 name=MIUI Camera for Surya (experimental)
-version=3-los22-b9e144441b-mivi-fix
-versionCode=3
+version=4-los22-b9e144441b-mivi-vendor
+versionCode=4
 author=Surya
-description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps the ROM camera HAL. Patched to skip missing libmialgoengine.so (MIVI) on non-MIUI ROM.
+description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps ROM camera HAL. MIVI init patched + MIUI mialgo vendor libs bundled.

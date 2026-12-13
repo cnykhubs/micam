@@ -103,12 +103,10 @@ jobs:
           from pathlib import Path
           p = Path('module.prop')
           s = p.read_text()
-          s = s.replace('version=2-los22-b9e144441b', 'version=3-los22-b9e144441b-mivi-fix', 1)
-          s = s.replace('versionCode=2', 'versionCode=3', 1)
-          s = s.replace(
-              'description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps the ROM camera HAL.',
-              'description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps the ROM camera HAL. Patched to skip missing libmialgoengine.so (MIVI) on non-MIUI ROM.',
-              1)
+          # Keep module.prop as-is if already at target version; otherwise bump.
+          if 'versionCode=4' not in s:
+              s = s.replace('versionCode=3', 'versionCode=4', 1)
+              s = s.replace('versionCode=2', 'versionCode=4', 1)
           p.write_text(s)
           print(p.read_text())
           PY
@@ -138,7 +136,7 @@ jobs:
       - name: Build module ZIP
         run: |
           set -euxo pipefail
-          OUT="SuryaMiuiCamera-surya-LOS22-v3-mivi-fix.zip"
+          OUT="SuryaMiuiCamera-surya-LOS22-v4-mivi-vendor.zip"
           rm -f "$OUT"
           zip -r9 "$OUT" module.prop customize.sh service.sh system
           ls -lh "$OUT"
@@ -150,9 +148,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euxo pipefail
-          TAG="v3-los22-surya-mivi-fix"
-          TITLE="SuryaMiuiCamera v3 (LOS22 / Android 15 / surya) - MIVI init fix"
-          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15). Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/). v3 patches MiCameraAlgo.init()/LocalParallelService to tolerate missing /vendor/lib64/libmialgoengine.so on LineageOS (continues without MIVI). Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental."
+          TAG="v4-los22-surya-mivi-vendor"
+          TITLE="SuryaMiuiCamera v4 (LOS22 / Android 15 / surya) - MIVI fix + vendor mialgo libs"
+          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15). Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/). v4 includes v3 MIVI init patch (tolerates missing libmialgoengine.so) plus bundled MIUI mialgo vendor libs (libmialgoengine/basic/fs/rfs/sd/utils) in vendor/lib64 overlay. Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental; vendor blob ABI compatibility on LOS 22 is not guaranteed."
           if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ZIP_NAME" --repo "${GITHUB_REPOSITORY}" --clobber
             gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --title "$TITLE" --notes "$NOTES" --prerelease

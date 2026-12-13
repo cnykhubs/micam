@@ -23,6 +23,9 @@ from pathlib import Path
 
 def replace_once(text: str, old: str, new: str, label: str) -> str:
     if old not in text:
+        if new in text:
+            print(f"already patched: {label}")
+            return text
         raise SystemExit(f"PATCH NOT FOUND: {label}")
     return text.replace(old, new, 1)
 
