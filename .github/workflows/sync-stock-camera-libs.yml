@@ -81,10 +81,10 @@ jobs:
           {
             echo "id=surya_miuicamera"
             echo "name=MIUI Camera for Surya (experimental)"
-            echo "version=7-los22-stock-dump-sjgmixm"
-            echo "versionCode=7"
+            echo "version=4-los22-surya-mivi-cta-fix"
+            echo "versionCode=4"
             echo "author=Surya"
-            echo "description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps ROM camera HAL. MIVI init patched + flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump)."
+            echo "description=MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). Priv-app overlay; keeps ROM camera HAL. MIVI init patched + CTA fallback patched + flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump)."
           } > module.prop
           echo "=== module.prop ==="
           cat module.prop
@@ -99,7 +99,7 @@ jobs:
             echo "No changes to commit."
             exit 0
           fi
-          git commit -m "Sync stock MIUI camera vendor libs from SJGMIXM dump (v7) [skip patch-apk]"
+          git commit -m "Sync stock MIUI camera vendor libs from SJGMIXM dump (v4) [skip patch-apk]"
           git fetch origin "${GITHUB_REF_NAME}"
           git rebase "origin/${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
@@ -107,7 +107,7 @@ jobs:
       - name: Build module ZIP
         run: |
           set -euxo pipefail
-          OUT="SuryaMiuiCamera-surya-LOS22-v7-stock-dump.zip"
+          OUT="SuryaMiuiCamera-surya-LOS22-v4-mivi-cta-fix.zip"
           rm -f "$OUT"
           zip -r9 "$OUT" module.prop customize.sh service.sh system vendor
           ls -lh "$OUT"
@@ -117,10 +117,10 @@ jobs:
       - name: Publish release asset
         run: |
           set -euxo pipefail
-          TAG="v7-los22-stock-dump"
-          TITLE="SuryaMiuiCamera v7 (LOS22 surya, stock dump libs)"
+          TAG="v4-los22-surya-mivi-cta-fix"
+          TITLE="SuryaMiuiCamera v4 (LOS22 surya, MIVI+CTA fix, stock dump libs)"
           {
-            echo "SuryaMiuiCamera v7 (LOS22 / Android 15 / surya) - MIVI fix + stock dump camera libs"
+            echo "SuryaMiuiCamera v4 (LOS22 / Android 15 / surya) - MIVI + CTA fix + stock dump camera libs"
             echo ""
             echo "Source: kronotempfest/poco_surya_dump branch ${DUMP_BRANCH}."
             echo "Selection: flat vendor/lib64/*.so and vendor/lib/*.so files matching camera/algo pattern from the stock dump (hw/ and camera/ HAL subdirs excluded). See tools/stock-camera-libs-copied.txt for the exact list."

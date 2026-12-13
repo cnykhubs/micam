@@ -105,8 +105,8 @@ jobs:
           from pathlib import Path
           p = Path('module.prop')
           s = p.read_text()
-          target_version = '8-los22-surya-stockdump-cta-fix'
-          target_code = '8'
+          target_version = '4-los22-surya-mivi-cta-fix'
+          target_code = '4'
           target_desc = (
               'MIUI Camera 4.5.000740.1 (com.android.camera) for surya on LineageOS 22 (Android 15). '
               'Priv-app overlay; keeps ROM camera HAL. MIVI init patched (no libmialgoengine crash) + '
@@ -153,7 +153,7 @@ jobs:
       - name: Build module ZIP
         run: |
           set -euxo pipefail
-          OUT="SuryaMiuiCamera-surya-LOS22-v8-stockdump-cta-fix.zip"
+          OUT="SuryaMiuiCamera-surya-LOS22-v4-mivi-cta-fix.zip"
           rm -f "$OUT"
           zip -r9 "$OUT" module.prop customize.sh service.sh system vendor
           ls -lh "$OUT"
@@ -165,9 +165,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euxo pipefail
-          TAG="v8-los22-stockdump-cta-fix"
-          TITLE="SuryaMiuiCamera v8 (LOS22 / Android 15 / surya) - MIVI + CTA fix + stock dump camera libs"
-          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15). Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/). v8 includes MIVI init patch (tolerates missing libmialgoengine.so) + CTA dialog fallback when MIUI SecurityCenter is absent on LOS (fixes requestCtaDialog loop/exit) + flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump). Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental."
+          TAG="v4-los22-surya-mivi-cta-fix"
+          TITLE="SuryaMiuiCamera v4 (LOS22 / Android 15 / surya) - MIVI + CTA fix + stock dump camera libs"
+          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15). Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/). v4 includes MIVI init patch (tolerates missing libmialgoengine.so) + CTA dialog fallback when MIUI SecurityCenter is absent on LOS (fixes requestCtaDialog loop/exit) + flat vendor camera .so libs from stock MIUI V14.0.2.0.SJGMIXM dump (kronotempfest/poco_surya_dump). Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental."
           if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ZIP_NAME" --repo "${GITHUB_REPOSITORY}" --clobber
             gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --title "$TITLE" --notes "$NOTES" --prerelease
