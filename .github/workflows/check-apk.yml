@@ -244,3 +244,25 @@ jobs:
           fi
           git commit -m "chore: update apktool inspection report [skip ci]"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Build and publish module ZIP (manual runs only)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          OUT="SuryaMiuiCamera-surya-LOS22-v2.zip"
+          rm -f "$OUT"
+          zip -r9 "$OUT" module.prop customize.sh service.sh system
+          ls -lh "$OUT"
+          sha256sum "$OUT"
+          TAG="v2-los22-surya"
+          TITLE="SuryaMiuiCamera v2 (LOS22 / Android 15 / surya)"
+          NOTES="Flashable Magisk/KernelSU/APatch module for surya (LineageOS 22, Android 15). Based on apktool inspection of com.android.camera 4.5.000740.1 (see tools/apk-report/). Installs as /system/priv-app overlay with privapp-permissions + default-permissions. Booted install required. Experimental."
+          if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$OUT" --repo "${GITHUB_REPOSITORY}" --clobber
+            gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --title "$TITLE" --notes "$NOTES" --prerelease
+          else
+            gh release create "$TAG" "$OUT" --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" --title "$TITLE" --notes "$NOTES" --prerelease
+          fi
+          gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" --json url,assets --jq '{url, assets: [.assets[].name]}'
