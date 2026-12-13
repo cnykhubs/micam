@@ -110,7 +110,7 @@ jobs:
                       shutil.copy2(p, dest)
                       hits.setdefault(str(p.relative_to(root)), []).append('context-copy')
 
-          report = ['# CTA/permission audit (rerun)', '']
+          report = ['# CTA/permission audit (verify rebuilt v4)', '']
           report.append('## Matching files')
           for k in sorted(hits):
               report.append(f'- {k}: {sorted(set(hits[k]))}')
