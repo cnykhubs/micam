@@ -230,6 +230,7 @@
     invoke-static {v0, v1}, Lcom/xiaomi/engine/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
 
     .line 4
+    :try_start_0
     invoke-static {p0}, Lcom/xiaomi/engine/MiCamAlgoInterfaceJNI;->init(Ljava/lang/String;)I
 
     move-result p0
@@ -247,10 +248,24 @@
     const-string v0, "init: X"
 
     invoke-static {p0, v0}, Lcom/xiaomi/engine/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
     return-void
 
+    :catchall_0
+    move-exception p0
+
     .line 7
+    sget-object p0, Lcom/xiaomi/engine/MiCameraAlgo;->TAG:Ljava/lang/String;
+
+    const-string v0, "init: failed (missing vendor algo engine), continue without MIVI"
+
+    invoke-static {p0, v0}, Lcom/android/camera/log/Log;->e(Ljava/lang/String;Ljava/lang/String;)I
+
+    return-void
+
+    .line 8
     :cond_0
     new-instance p0, Ljava/lang/IllegalArgumentException;
 

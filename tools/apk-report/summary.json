@@ -183,7 +183,7 @@
     {
       "name": "com.xiaomi.camera.parallelservice.provider.ParallelProcessProvider",
       "exported": "true",
-      "authorities": "@string/provider_authority",
+      "authorities": "com.xiaomi.camera.parallelservice.provider.SpecialTypesProvider",
       "grantUriPermissions": "true"
     },
     {
