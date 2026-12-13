@@ -63,6 +63,11 @@ jobs:
         run: |
           set -euxo pipefail
           python3 tools/patch_mivi_init.py /tmp/apktool_out
+          python3 tools/patch_cta_dialog.py /tmp/apktool_out
+          echo "=== verify CTA patch ==="
+          grep -n "ARENA_PATCH: MIUI SecurityCenter CTA intent missing on LOS" /tmp/apktool_out/smali/com/android/camera/Camera.smali
+          echo "=== verify MIVI patch ==="
+          grep -n "missing vendor algo engine" /tmp/apktool_out/smali_classes2/com/xiaomi/engine/MiCameraAlgo.smali | head -5
 
       - name: Rebuild APK
         run: |
